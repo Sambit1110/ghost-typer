@@ -321,8 +321,15 @@ function series(log, until) {
   if (!pts.length || pts[pts.length - 1][0] < end) pts.push([end, log[log.length - 1][1] / 5 / (end / 60000)]);
   return pts;
 }
+let lastChart = null;
 function drawChart(myLog, ghostLog, pace) {
-  const W = 600, H = 360, L = 34, R = 8, T = 10, B = 26;
+  lastChart = [myLog, ghostLog, pace];
+  // The SVG is scaled to its box, so size labels in viewBox units that come
+  // out at 12px on screen whatever the rendered width.
+  const W = 600, H = 360;
+  const k = W / (el.chart.getBoundingClientRect().width || W);
+  const fs = +(12 * k).toFixed(2);
+  const L = Math.ceil(fs * 2.7) + 6, R = Math.ceil(fs * 0.8), T = Math.ceil(fs * 0.7), B = Math.ceil(fs * 2);
   const mine = myLog.length ? series(myLog) : [];
   let ghost = [];
   if (ghostLog?.length) ghost = series(ghostLog);
@@ -336,9 +343,11 @@ function drawChart(myLog, ghostLog, pace) {
   const path = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join("");
 
   let svg = `<defs><linearGradient id="gYou" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--you)" stop-opacity=".28"/><stop offset="1" stop-color="var(--you)" stop-opacity="0"/></linearGradient></defs>`;
-  for (let v = 0; v <= vMax; v += step) svg += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
-  const tStep = tMax > 60000 ? 15000 : tMax > 20000 ? 5000 : tMax > 8000 ? 2000 : 1000;
-  for (let t = 0; t <= tMax; t += tStep) svg += `<text class="axis" x="${x(t)}" y="${H - 6}" text-anchor="middle">${t / 1000}s</text>`;
+  for (let v = 0; v <= vMax; v += step) svg += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L - fs * 0.6}" y="${y(v) + fs * 0.35}" text-anchor="end" font-size="${fs}">${v}</text>`;
+  // keep at least ~4 label-widths between time ticks
+  const minGap = (fs * 4) / ((W - L - R) / tMax);
+  const tStep = [1000, 2000, 5000, 10000, 15000, 30000, 60000].find((v) => v >= minGap) || 120000;
+  for (let t = 0; t <= tMax; t += tStep) svg += `<text class="axis" x="${x(t)}" y="${H - fs * 0.4}" text-anchor="middle" font-size="${fs}">${t / 1000}s</text>`;
   if (mine.length) svg += `<path class="a-you" d="${path(mine)}L${x(mine.at(-1)[0])},${y(0)}L${x(mine[0][0])},${y(0)}Z"/>`;
   if (ghost.length) svg += `<path class="l-ghost" d="${path(ghost)}"/>`;
   if (mine.length) svg += `<path class="l-you${reduceMotion ? "" : " draw"}" d="${path(mine)}"/>`;
@@ -495,7 +504,11 @@ el.themeBtn.addEventListener("click", () => {
   store.set("theme", next);
 });
 
-addEventListener("resize", () => { syncPills(); if (s) paintCarets(s.typed.length, 0); });
+addEventListener("resize", () => {
+  syncPills();
+  if (s) paintCarets(s.typed.length, 0);
+  if (lastChart && !el.results.hidden) { const [a, b, c] = lastChart; drawChart(a, b, c); el.chart.querySelector(".draw")?.classList.remove("draw"); }
+});
 // Pill widths change with fonts and layout; keep the sliding highlight on them.
 if ("ResizeObserver" in window) new ResizeObserver(syncPills).observe(document.querySelector(".tabs"));
 document.fonts?.ready.then(() => { syncPills(); if (s) paintCarets(s.typed.length, 0); });
