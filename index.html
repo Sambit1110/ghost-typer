@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ghost Typer</title>
+  <meta name="description" content="A typing test where you race a ghost of your own best run." />
+  <meta name="theme-color" content="#0b0a14" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👻</text></svg>" />
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
+
+  <header class="top">
+    <a class="brand" href="./" aria-label="Ghost Typer home">
+      <span class="logo" aria-hidden="true">👻</span>
+      <span class="brand-text">
+        <span class="name">Ghost Typer</span>
+        <span class="tagline">Race the ghost of your best run.</span>
+      </span>
+    </a>
+    <div class="top-right">
+      <span id="pbBadge" class="pb" title="Your best for this mode"><span class="pb-label">Best</span> <b id="pbValue">—</b></span>
+      <button id="themeBtn" class="icon-btn" type="button" aria-label="Toggle light or dark mode">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <nav class="modes" aria-label="Test options">
+      <div class="pills" role="radiogroup" aria-label="Mode">
+        <span class="pill-glider" aria-hidden="true"></span>
+        <button class="pill" role="radio" data-mode="w10" type="button">10 words</button>
+        <button class="pill" role="radio" data-mode="w25" type="button">25 words</button>
+        <button class="pill" role="radio" data-mode="w50" type="button">50 words</button>
+        <button class="pill" role="radio" data-mode="sent" type="button">Sentences</button>
+      </div>
+      <label class="toggle">
+        <input id="ghostToggle" type="checkbox" checked />
+        <span class="switch" aria-hidden="true"></span>
+        Race my ghost
+      </label>
+    </nav>
+
+    <section id="game" class="card game">
+      <div class="race" aria-hidden="true">
+        <div class="lane lane-you">
+          <span class="lane-label">You</span>
+          <div class="rail"><i id="youFill" class="fill"></i><span id="youDot" class="runner orb"></span></div>
+        </div>
+        <div class="lane lane-ghost" id="ghostLane">
+          <span class="lane-label" id="ghostLabel">Ghost</span>
+          <div class="rail"><i id="ghostFill" class="fill"></i><span id="ghostDot" class="runner">👻</span></div>
+        </div>
+        <span class="finish" aria-hidden="true"></span>
+      </div>
+
+      <div class="hud">
+        <div class="live">
+          <div class="stat"><span id="liveWpm" class="num">0</span><span class="unit">wpm</span></div>
+          <div class="stat"><span id="liveAcc" class="num">100</span><span class="unit">% acc</span></div>
+          <div class="stat"><span id="liveTime" class="num">0.0</span><span class="unit">sec</span></div>
+        </div>
+        <span id="leadChip" class="lead" data-state="idle">Start typing to race</span>
+      </div>
+
+      <div id="textWindow" class="text-window">
+        <div id="textInner" class="text-inner">
+          <div id="text" class="text" aria-label="Text to type"></div>
+          <span id="ghostCaret" class="caret ghost-caret" aria-hidden="true"></span>
+          <span id="caret" class="caret idle" aria-hidden="true"></span>
+        </div>
+        <button id="focusOverlay" class="focus-overlay" type="button" hidden>
+          <span>Click to keep typing</span>
+        </button>
+      </div>
+      <input id="hidden" class="hidden-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the text shown above" />
+
+      <p class="hint"><kbd>Tab</kbd> new text <span class="dot">·</span> <kbd>Esc</kbd> restart <span class="dot">·</span> just start typing</p>
+    </section>
+
+    <section id="results" class="card results" hidden aria-live="polite">
+      <div class="results-head">
+        <p id="verdict" class="verdict"></p>
+        <span id="pbTag" class="pb-tag" hidden>New personal best 🏆</span>
+      </div>
+      <div class="score">
+        <div class="score-main"><span id="rWpm">0</span><small>wpm</small></div>
+        <dl class="score-grid">
+          <div><dt>Accuracy</dt><dd id="rAcc">0%</dd></div>
+          <div><dt>Raw speed</dt><dd id="rRaw">0</dd></div>
+          <div><dt>Time</dt><dd id="rTime">0s</dd></div>
+          <div><dt>vs ghost</dt><dd id="rDiff">—</dd></div>
+        </dl>
+      </div>
+      <figure class="chart">
+        <svg id="chart" viewBox="0 0 600 180" role="img" aria-label="Speed over time"></svg>
+        <figcaption class="legend">
+          <span><i class="sw you"></i>You</span>
+          <span id="legendGhost"><i class="sw ghost"></i>Ghost</span>
+        </figcaption>
+      </figure>
+      <div class="actions">
+        <button id="nextBtn" class="btn primary" type="button">Next race <kbd>Enter</kbd></button>
+        <button id="retryBtn" class="btn" type="button">Same text again</button>
+        <button id="shareBtn" class="btn" type="button">Share result</button>
+      </div>
+      <p id="shareStatus" class="share-status" role="status"></p>
+    </section>
+
+    <section class="card history" aria-labelledby="histTitle">
+      <div class="history-head">
+        <h2 id="histTitle">Recent races</h2>
+        <button id="resetBtn" class="link-btn" type="button">Reset my data</button>
+      </div>
+      <ol id="historyList" class="history-list"></ol>
+      <p id="historyEmpty" class="muted">No races yet. Your first finished race becomes your ghost.</p>
+    </section>
+  </main>
+
+  <footer>
+    Your ghost lives in this browser only ·
+    <a href="https://github.com/Sambit1110/ghost-typer" target="_blank" rel="noopener">Source on GitHub</a>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
