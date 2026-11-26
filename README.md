@@ -42,6 +42,7 @@ During a race the app logs `[milliseconds, position]` every time your typed text
 | `style.css` | Design tokens, themes, layout and animation |
 | `app.js` | Typing engine, ghost replay, results, chart and history |
 | `words.js` | Word list and original practice sentences |
+| `motion.js` | Scroll and reveal animations: split text, drifting hero, velocity marquee, count-ups, cursor ring |
 | `confetti.js` | Tiny dependency-free confetti |
 
 ## License

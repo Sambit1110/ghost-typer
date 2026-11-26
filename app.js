@@ -1,5 +1,6 @@
 import { WORDS, SENTENCES } from "./words.js";
 import { burst, clearConfetti } from "./confetti.js";
+import { initMotion, countTo } from "./motion.js";
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -209,6 +210,9 @@ function finishRace() {
   const hist = store.get("history", []);
   hist.unshift({ mode, wpm, acc, diff, ghost: s.ghost?.kind || null, pb: isPb, date: Date.now() });
   store.set("history", hist.slice(0, 15));
+  const tot = store.get("totals", null) || totalsFromHistory(hist.slice(1));
+  tot.races++; tot.accSum += acc; if (diff != null && diff >= 0) tot.wins++;
+  store.set("totals", tot);
 
   showResults({ wpm, raw, acc, ms, diff, isPb, firstRun: !prevBest, ghostLog: s.ghost?.kind === "best" ? prevBest.log : null });
 }
@@ -287,6 +291,8 @@ function showResults(r) {
   updatePb();
   if ((r.diff != null && r.diff >= 0) || (r.isPb && !r.firstRun)) burst();
   el.nextBtn.focus({ preventScroll: true });
+  // bring the whole result into view once its panels start wiping in
+  setTimeout(() => el.results.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" }), 120);
 }
 
 function countUp(node, to) {
@@ -346,15 +352,34 @@ function renderHistory() {
   const hist = store.get("history", []);
   el.historyEmpty.hidden = hist.length > 0;
   el.historyList.innerHTML = "";
-  for (const h of hist.slice(0, 8)) {
+  hist.slice(0, 8).forEach((h, i) => {
     const li = document.createElement("li");
+    li.style.setProperty("--i", i);
     const tag = h.pb ? ["pb", "Best"] : h.diff == null ? ["solo", "Solo"] : h.diff >= 0 ? ["won", `Won +${h.diff.toFixed(1)}s`] : ["lost", `Lost −${Math.abs(h.diff).toFixed(1)}s`];
     li.innerHTML = `<span class="h-wpm">${Math.round(h.wpm)}<small>wpm</small></span>
       <span class="h-meta">${MODES[h.mode]?.label || h.mode} · ${Math.round(h.acc * 100)}% · ${timeAgo(h.date)}</span>
       <span class="h-tag ${tag[0]}">${tag[1]}</span>`;
     el.historyList.append(li);
+  });
+  renderStats(hist);
+}
+function totalsFromHistory(hist) {
+  return { races: hist.length, accSum: hist.reduce((a, h) => a + h.acc, 0), wins: hist.filter((h) => h.diff != null && h.diff >= 0).length };
+}
+// Stats strip: values count up the first time the strip scrolls into view,
+// and update in place after each race.
+const statEls = { sBest: $("sBest"), sRaces: $("sRaces"), sAcc: $("sAcc"), sWins: $("sWins") };
+function renderStats(hist) {
+  const tot = store.get("totals", null) || totalsFromHistory(hist);
+  const best = Math.max(0, ...Object.values(bests()).map((b) => b.wpm));
+  const vals = { sBest: Math.round(best), sRaces: tot.races, sAcc: tot.races ? Math.round((tot.accSum / tot.races) * 100) : 0, sWins: tot.wins };
+  for (const [id, v] of Object.entries(vals)) {
+    const n = statEls[id];
+    n.dataset.value = v;
+    if (n.classList.contains("in")) countTo(n, v, { duration: 700 });
   }
 }
+for (const n of Object.values(statEls)) n.addEventListener("count", () => countTo(n, +n.dataset.value || 0));
 function timeAgo(d) {
   const m = Math.round((Date.now() - d) / 60000);
   if (m < 1) return "just now";
@@ -480,21 +505,7 @@ function revealRace() {
   const r = el.textWindow.getBoundingClientRect();
   if (r.top < 70 || r.bottom > innerHeight) document.getElementById("race").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
 }
-const reveals = document.querySelectorAll(".reveal");
-if ("IntersectionObserver" in window && !reduceMotion) {
-  const io = new IntersectionObserver((entries) => {
-    for (const en of entries) if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
-  }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
-  reveals.forEach((n) => io.observe(n));
-} else reveals.forEach((n) => n.classList.add("in"));
-
-const nav = $("nav"), toTop = $("toTop");
-const onScroll = () => {
-  nav.classList.toggle("scrolled", scrollY > 8);
-  toTop.classList.toggle("show", scrollY > innerHeight * 0.8);
-};
-addEventListener("scroll", onScroll, { passive: true });
-onScroll();
+const toTop = $("toTop");
 toTop.addEventListener("click", () => scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }));
 $("startBtn").addEventListener("click", (e) => {
   e.preventDefault();
@@ -505,4 +516,5 @@ $("startBtn").addEventListener("click", (e) => {
 
 syncPills();
 renderHistory();
+initMotion();
 newRace();
