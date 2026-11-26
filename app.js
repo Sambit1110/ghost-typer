@@ -3,7 +3,7 @@ import { burst, clearConfetti } from "./confetti.js";
 
 const $ = (id) => document.getElementById(id);
 const el = {
-  pills: [...document.querySelectorAll(".pill")], glider: document.querySelector(".pill-glider"),
+  pills: [...document.querySelectorAll(".tab")], glider: document.querySelector(".tab-line"),
   ghostToggle: $("ghostToggle"), pbValue: $("pbValue"), themeBtn: $("themeBtn"),
   game: $("game"), results: $("results"),
   youDot: $("youDot"), youFill: $("youFill"), ghostDot: $("ghostDot"), ghostFill: $("ghostFill"), ghostLabel: $("ghostLabel"),
@@ -161,6 +161,7 @@ function onInput() {
 
 function startRace() {
   s.start = performance.now();
+  revealRace(); // typing from the hero: bring the text into view
   el.caret.classList.remove("idle");
   el.game.classList.add("racing");
   const tick = () => {
@@ -263,11 +264,13 @@ function showResults(r) {
   el.results.hidden = false;
   el.results.style.animation = "none"; void el.results.offsetWidth; el.results.style.animation = "";
 
-  let verdict, cls = "";
-  if (r.diff == null) verdict = r.firstRun ? "First run done. Meet your ghost 👻" : "Nice run!";
-  else if (r.diff >= 0) { verdict = `You beat your ${s.ghost.kind === "pace" ? "pace ghost" : "ghost"} by ${r.diff.toFixed(1)}s`; cls = "won"; }
-  else { verdict = `Your ghost won by ${Math.abs(r.diff).toFixed(1)}s`; cls = "lost"; }
-  el.verdict.textContent = verdict;
+  let head, sub, cls = "";
+  const secs = (n) => `${Math.abs(n).toFixed(1)} second${Math.abs(n).toFixed(1) === "1.0" ? "" : "s"}`;
+  if (r.diff == null) { head = r.firstRun ? "First run" : "Nice run"; sub = r.firstRun ? "Meet your ghost" : "Solo race"; }
+  else if (r.diff >= 0) { head = "You won"; sub = `by ${secs(r.diff)}`; cls = "won"; }
+  else { head = "Ghost won"; sub = `by ${secs(r.diff)}`; cls = "lost"; }
+  const verdict = `${head} ${sub}`;
+  el.verdict.innerHTML = `<b>${head}</b><span>${sub}</span>`;
   el.verdict.className = "verdict " + cls;
   el.pbTag.hidden = !r.isPb || r.firstRun;
 
@@ -315,7 +318,7 @@ function series(log, until) {
   return pts;
 }
 function drawChart(myLog, ghostLog, pace) {
-  const W = 600, H = 180, L = 34, R = 8, T = 10, B = 24;
+  const W = 600, H = 360, L = 34, R = 8, T = 10, B = 26;
   const mine = myLog.length ? series(myLog) : [];
   let ghost = [];
   if (ghostLog?.length) ghost = series(ghostLog);
@@ -430,6 +433,7 @@ document.addEventListener("keydown", (e) => {
   // Typing while focus is elsewhere (e.g. after clicking a pill): grab focus first.
   if (!inputFocused() && e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
     focusInput();
+    revealRace();
   }
 });
 
@@ -463,7 +467,7 @@ el.ghostToggle.addEventListener("change", () => {
 const savedTheme = store.get("theme", null);
 if (savedTheme) document.documentElement.dataset.theme = savedTheme;
 el.themeBtn.addEventListener("click", () => {
-  const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
   const next = cur === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next;
   store.set("theme", next);
@@ -471,8 +475,36 @@ el.themeBtn.addEventListener("click", () => {
 
 addEventListener("resize", () => { syncPills(); if (s) paintCarets(s.typed.length, 0); });
 // Pill widths change with fonts and layout; keep the sliding highlight on them.
-if ("ResizeObserver" in window) new ResizeObserver(syncPills).observe(document.querySelector(".pills"));
+if ("ResizeObserver" in window) new ResizeObserver(syncPills).observe(document.querySelector(".tabs"));
 document.fonts?.ready.then(() => { syncPills(); if (s) paintCarets(s.typed.length, 0); });
+
+// ---------- page: reveal on scroll, sticky nav, back to top ----------
+function revealRace() {
+  const r = el.textWindow.getBoundingClientRect();
+  if (r.top < 70 || r.bottom > innerHeight) document.getElementById("race").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+}
+const reveals = document.querySelectorAll(".reveal");
+if ("IntersectionObserver" in window && !reduceMotion) {
+  const io = new IntersectionObserver((entries) => {
+    for (const en of entries) if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+  }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+  reveals.forEach((n) => io.observe(n));
+} else reveals.forEach((n) => n.classList.add("in"));
+
+const nav = $("nav"), toTop = $("toTop");
+const onScroll = () => {
+  nav.classList.toggle("scrolled", scrollY > 8);
+  toTop.classList.toggle("show", scrollY > innerHeight * 0.8);
+};
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+toTop.addEventListener("click", () => scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }));
+$("startBtn").addEventListener("click", (e) => {
+  e.preventDefault();
+  if (el.game.hidden) newRace();
+  document.getElementById("race").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+  focusInput();
+});
 
 syncPills();
 renderHistory();

@@ -2,7 +2,12 @@
 // Physics runs on real time, so it looks the same at any frame rate.
 const canvas = document.getElementById("confetti");
 const ctx = canvas.getContext("2d");
-const COLORS = ["#3ef0b4", "#22c7e8", "#b18cff", "#ff7ad9", "#ffd166"];
+// Colours come from the page theme: ink, grey and the accent red.
+function palette() {
+  const cs = getComputedStyle(document.documentElement);
+  const v = (n) => cs.getPropertyValue(n).trim();
+  return [v("--ink"), v("--ink"), v("--ghost"), v("--line-2"), v("--bad")];
+}
 const LIFE_MS = 3200;
 let parts = [];
 let raf = 0;
@@ -18,6 +23,7 @@ function resize() {
 export function burst() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   resize();
+  const COLORS = palette();
   const n = Math.min(160, Math.round(innerWidth / 6));
   for (let i = 0; i < n; i++) {
     const fromLeft = i % 2 === 0;
