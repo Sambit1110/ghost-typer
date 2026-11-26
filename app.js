@@ -223,15 +223,13 @@ function caretXY(pos) {
 let lastLine = 0;
 function paintCarets(pos, ghostPos) {
   const me = caretXY(pos);
-  el.caret.style.left = me.x + "px";
-  el.caret.style.top = me.y + "px";
+  el.caret.style.transform = `translate(${me.x}px, ${me.y}px)`;
   const gp = Math.min(Math.floor(ghostPos), s.text.length);
   const showGhost = !!s.ghost && s.start && gp < s.text.length;
   el.ghostCaret.classList.toggle("off", !showGhost);
   if (showGhost) {
     const g = caretXY(gp);
-    el.ghostCaret.style.left = g.x + "px";
-    el.ghostCaret.style.top = g.y + "px";
+    el.ghostCaret.style.transform = `translate(${g.x}px, ${g.y}px)`;
   }
   // keep your current line in view: show one line above it
   const lh = chars[0] ? chars[0].offsetHeight || parseFloat(getComputedStyle(el.textWindow).lineHeight) : 0;
@@ -245,8 +243,8 @@ function paintTrack(pos, ghostPos) {
   const len = s.text.length || 1;
   const me = Math.min(pos / len, 1) * 100;
   const g = Math.min(ghostPos / len, 1) * 100;
-  el.youDot.style.left = me + "%"; el.youFill.style.width = me + "%";
-  el.ghostDot.style.left = g + "%"; el.ghostFill.style.width = g + "%";
+  el.youDot.style.transform = `translateX(${me}%)`; el.youFill.style.transform = `scaleX(${me / 100})`;
+  el.ghostDot.style.transform = `translateX(${g}%)`; el.ghostFill.style.transform = `scaleX(${g / 100})`;
 }
 function paintLead(t, ghostPos) {
   if (!s.ghost) return;
@@ -270,7 +268,7 @@ function showResults(r) {
   else if (r.diff >= 0) { head = "You won"; sub = `by ${secs(r.diff)}`; cls = "won"; }
   else { head = "Ghost won"; sub = `by ${secs(r.diff)}`; cls = "lost"; }
   const verdict = `${head} ${sub}`;
-  el.verdict.innerHTML = `<b>${head}</b><span>${sub}</span>`;
+  el.verdict.innerHTML = `<b>${head}</b> <span>${sub}</span>`;
   el.verdict.className = "verdict " + cls;
   el.pbTag.hidden = !r.isPb || r.firstRun;
 
@@ -389,8 +387,7 @@ function syncPills() {
   for (const p of el.pills) p.setAttribute("aria-checked", String(p.dataset.mode === mode));
   const active = el.pills.find((p) => p.dataset.mode === mode);
   if (active) {
-    el.glider.style.width = active.offsetWidth + "px";
-    el.glider.style.transform = `translateX(${active.offsetLeft}px)`;
+    el.glider.style.transform = `translateX(${active.offsetLeft}px) scaleX(${active.offsetWidth})`;
   }
 }
 
