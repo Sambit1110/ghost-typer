@@ -515,8 +515,10 @@ document.fonts?.ready.then(() => { syncPills(); if (s) paintCarets(s.typed.lengt
 
 // ---------- page: reveal on scroll, sticky nav, back to top ----------
 function revealRace() {
+  document.getElementById("race").classList.add("live");
+  // Keep the text you're typing comfortably in view: centred, not at an edge.
   const r = el.textWindow.getBoundingClientRect();
-  if (r.top < 70 || r.bottom > innerHeight) document.getElementById("race").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+  if (r.top < 90 || r.bottom > innerHeight - 40) el.textWindow.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
 }
 const toTop = $("toTop");
 toTop.addEventListener("click", () => scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }));

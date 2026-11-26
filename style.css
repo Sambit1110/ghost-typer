@@ -308,6 +308,10 @@ main > section, .footer { max-width: var(--wrap); margin: 0 auto; padding-left: 
 /* ---------- motion primitives ---------- */
 .reveal { opacity: 0; transform: translateY(28px); filter: blur(8px); transition: opacity 1s cubic-bezier(.16, 1, .3, 1), transform 1s cubic-bezier(.16, 1, .3, 1), filter 1s; }
 .reveal.in { opacity: 1; transform: none; filter: none; }
+/* once a race starts, the race area must be crisp immediately */
+.race-section.live .reveal { transition: none; opacity: 1; transform: none; filter: none; }
+.race-section.live .rule { transform: scaleX(1); }
+.race-section.live .sx { transform: none; }
 /* split text: each char/word slides up out of its own mask */
 .sx-mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
 .sx { display: inline-block; transform: translateY(110%) rotate(4deg); transform-origin: 0 100%;
